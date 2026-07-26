@@ -1,8 +1,8 @@
-"""add exercise, workout, workout_exercise tables
+"""add models with constraints
 
-Revision ID: 555185d69897
+Revision ID: 5d6eed723ebc
 Revises: 
-Create Date: 2026-07-26 14:44:18.304535
+Create Date: 2026-07-26 15:04:09.435279
 
 """
 from alembic import op
@@ -10,7 +10,7 @@ import sqlalchemy as sa
 
 
 # revision identifiers, used by Alembic.
-revision = '555185d69897'
+revision = '5d6eed723ebc'
 down_revision = None
 branch_labels = None
 depends_on = None
@@ -23,6 +23,7 @@ def upgrade():
     sa.Column('name', sa.String(), nullable=False),
     sa.Column('category', sa.String(), nullable=False),
     sa.Column('equipment_needed', sa.Boolean(), nullable=True),
+    sa.CheckConstraint("name != ''", name='exercise_name_not_empty'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('workouts',
@@ -30,6 +31,7 @@ def upgrade():
     sa.Column('date', sa.Date(), nullable=False),
     sa.Column('duration_minutes', sa.Integer(), nullable=False),
     sa.Column('notes', sa.Text(), nullable=True),
+    sa.CheckConstraint('duration_minutes > 0', name='duration_minutes_positive'),
     sa.PrimaryKeyConstraint('id')
     )
     op.create_table('workout_exercises',
@@ -39,6 +41,7 @@ def upgrade():
     sa.Column('reps', sa.Integer(), nullable=True),
     sa.Column('sets', sa.Integer(), nullable=True),
     sa.Column('duration_seconds', sa.Integer(), nullable=True),
+    sa.CheckConstraint('reps IS NOT NULL OR sets IS NOT NULL OR duration_seconds IS NOT NULL', name='at_least_one_metric_present'),
     sa.ForeignKeyConstraint(['exercise_id'], ['exercises.id'], ),
     sa.ForeignKeyConstraint(['workout_id'], ['workouts.id'], ),
     sa.PrimaryKeyConstraint('id')
