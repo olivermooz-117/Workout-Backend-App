@@ -2,6 +2,13 @@ from flask import Flask, request, jsonify, make_response
 from flask_migrate import Migrate
 
 from models import *
+from schemas import (
+    ExerciseSchema,
+    WorkoutSchema,
+    WorkoutExerciseSchema,
+    WorkoutWithExercisesSchema,
+    ExerciseWithWorkoutsSchema,
+)
 
 app = Flask(__name__)
 app.config['SQLALCHEMY_DATABASE_URI'] = 'sqlite:///app.db'
@@ -11,27 +18,15 @@ migrate = Migrate(app, db)
 
 db.init_app(app)
 
+exercise_schema = ExerciseSchema()
+exercises_schema = ExerciseSchema(many=True)
+exercise_with_workouts_schema = ExerciseWithWorkoutsSchema()
 
-# ---------------------------------------------------------------
-# Temporary manual serializers — will be replaced by Marshmallow
-# schemas in Step 10.
-# ---------------------------------------------------------------
-def exercise_to_dict(exercise):
-    return {
-        'id': exercise.id,
-        'name': exercise.name,
-        'category': exercise.category,
-        'equipment_needed': exercise.equipment_needed,
-    }
+workout_schema = WorkoutSchema()
+workouts_schema = WorkoutSchema(many=True)
+workout_with_exercises_schema = WorkoutWithExercisesSchema()
 
-
-def workout_to_dict(workout):
-    return {
-        'id': workout.id,
-        'date': str(workout.date),
-        'duration_minutes': workout.duration_minutes,
-        'notes': workout.notes,
-    }
+workout_exercise_schema = WorkoutExerciseSchema()
 
 
 # ---------------------------------------------------------------
@@ -41,11 +36,24 @@ def workout_to_dict(workout):
 def workouts():
     if request.method == 'GET':
         workouts = Workout.query.all()
-        return make_response(jsonify([workout_to_dict(w) for w in workouts]), 200)
+        return make_response(jsonify(workouts_schema.dump(workouts)), 200)
 
     elif request.method == 'POST':
-        # TODO Step 10: validate/deserialize with schema
-        return make_response(jsonify({'message': 'not yet implemented'}), 501)
+        json_data = request.get_json()
+        errors = workout_schema.validate(json_data)
+        if errors:
+            return make_response(jsonify(errors), 400)
+
+        data = workout_schema.load(json_data)
+        try:
+            new_workout = Workout(**data)
+            db.session.add(new_workout)
+            db.session.commit()
+        except ValueError as e:
+            db.session.rollback()
+            return make_response(jsonify({'error': str(e)}), 400)
+
+        return make_response(jsonify(workout_schema.dump(new_workout)), 201)
 
 
 @app.route('/workouts/<int:id>', methods=['GET', 'DELETE'])
@@ -56,12 +64,9 @@ def workout_by_id(id):
         return make_response(jsonify({'error': 'Workout not found'}), 404)
 
     if request.method == 'GET':
-        # TODO Step 10 (stretch): include exercises + reps/sets/duration
-        return make_response(jsonify(workout_to_dict(workout)), 200)
+        return make_response(jsonify(workout_with_exercises_schema.dump(workout)), 200)
 
     elif request.method == 'DELETE':
-        # cascade='all, delete-orphan' on the relationship handles
-        # deleting associated WorkoutExercises automatically
         db.session.delete(workout)
         db.session.commit()
         return make_response('', 204)
@@ -74,11 +79,24 @@ def workout_by_id(id):
 def exercises():
     if request.method == 'GET':
         exercises = Exercise.query.all()
-        return make_response(jsonify([exercise_to_dict(e) for e in exercises]), 200)
+        return make_response(jsonify(exercises_schema.dump(exercises)), 200)
 
     elif request.method == 'POST':
-        # TODO Step 10: validate/deserialize with schema
-        return make_response(jsonify({'message': 'not yet implemented'}), 501)
+        json_data = request.get_json()
+        errors = exercise_schema.validate(json_data)
+        if errors:
+            return make_response(jsonify(errors), 400)
+
+        data = exercise_schema.load(json_data)
+        try:
+            new_exercise = Exercise(**data)
+            db.session.add(new_exercise)
+            db.session.commit()
+        except ValueError as e:
+            db.session.rollback()
+            return make_response(jsonify({'error': str(e)}), 400)
+
+        return make_response(jsonify(exercise_schema.dump(new_exercise)), 201)
 
 
 @app.route('/exercises/<int:id>', methods=['GET', 'DELETE'])
@@ -89,8 +107,7 @@ def exercise_by_id(id):
         return make_response(jsonify({'error': 'Exercise not found'}), 404)
 
     if request.method == 'GET':
-        # TODO Step 10: include associated workouts
-        return make_response(jsonify(exercise_to_dict(exercise)), 200)
+        return make_response(jsonify(exercise_with_workouts_schema.dump(exercise)), 200)
 
     elif request.method == 'DELETE':
         db.session.delete(exercise)
@@ -109,8 +126,25 @@ def add_exercise_to_workout(workout_id, exercise_id):
     if not workout or not exercise:
         return make_response(jsonify({'error': 'Workout or Exercise not found'}), 404)
 
-    # TODO Step 10: validate/deserialize reps/sets/duration_seconds with schema
-    return make_response(jsonify({'message': 'not yet implemented'}), 501)
+    json_data = request.get_json() or {}
+    errors = workout_exercise_schema.validate(json_data)
+    if errors:
+        return make_response(jsonify(errors), 400)
+
+    data = workout_exercise_schema.load(json_data)
+    try:
+        new_workout_exercise = WorkoutExercise(
+            workout_id=workout.id,
+            exercise_id=exercise.id,
+            **data
+        )
+        db.session.add(new_workout_exercise)
+        db.session.commit()
+    except ValueError as e:
+        db.session.rollback()
+        return make_response(jsonify({'error': str(e)}), 400)
+
+    return make_response(jsonify(workout_exercise_schema.dump(new_workout_exercise)), 201)
 
 
 if __name__ == '__main__':
