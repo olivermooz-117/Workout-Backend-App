@@ -1,0 +1,30 @@
+# Byte-compiled / optimized / DLL files
+__pycache__/
+*.py[cod]
+*$py.class
+
+# Distribution / packaging
+build/
+dist/
+*.egg-info/
+
+# Environments
+.env
+.venv
+env/
+venv/
+Pipfile.lock
+
+# Flask / SQLAlchemy
+instance/
+*.db
+
+# IDE
+.vscode/
+.idea/
+
+# ipdb / debugging
+.ipdb_history
+
+# OS
+.DS_Store
