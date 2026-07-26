@@ -23,8 +23,8 @@ A `Workout` has many `Exercises` through `WorkoutExercise`, and an
 
 1. Clone the repo:
    ```bash
-   git clone <your-repo-url>
-   cd workout-app
+   git clone git@github.com:olivermooz-117/Workout-Backend-App.git
+   cd Workout-Backend-App
    ```
 2. Install dependencies:
    ```bash
@@ -43,7 +43,7 @@ A `Workout` has many `Exercises` through `WorkoutExercise`, and an
    ```
 5. Seed the database:
    ```bash
-   python seed.py
+   python3 seed.py
    ```
 
 ## Running the App
@@ -51,7 +51,7 @@ A `Workout` has many `Exercises` through `WorkoutExercise`, and an
 From the `server/` directory:
 
 ```bash
-python app.py
+python3 app.py
 ```
 
 The API will run at `http://localhost:5555`.
@@ -69,6 +69,18 @@ The API will run at `http://localhost:5555`.
 | POST | `/exercises` | Create an exercise |
 | DELETE | `/exercises/<id>` | Delete an exercise |
 | POST | `/workouts/<workout_id>/exercises/<exercise_id>/workout_exercises` | Add an exercise to a workout, including reps/sets/duration |
+
+## Validations
+
+- **Table constraints**: workout duration must be positive; a
+  `WorkoutExercise` must have at least one of reps, sets, or
+  duration_seconds set; exercise names cannot be empty.
+- **Model validations**: exercise category must be one of a fixed
+  set (`Strength`, `Cardio`, `Flexibility`, `Balance`); duration and
+  rep/set values must be positive.
+- **Schema validations**: mirrors the above at the request level via
+  Marshmallow, returning field-level error messages on invalid input
+  before it ever reaches the database.
 
 ## Tech Stack
 
